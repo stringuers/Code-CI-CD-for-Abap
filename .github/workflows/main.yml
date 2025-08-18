@@ -30,7 +30,7 @@ jobs:
   # ===========================================
   
   validate-structure:
-    name: 🏗️ Validate ABAP Structure
+    name:  Validate ABAP Structure
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,11 +40,11 @@ jobs:
       
       - name: Validate ABAPgit structure
         run: |
-          echo "🔍 Checking ABAPgit structure..."
+          echo " Checking ABAPgit structure..."
           
           # Check for required ABAPgit files
           if [ ! -f ".abapgit.xml" ]; then
-            echo "❌ Missing .abapgit.xml file"
+            echo " Missing .abapgit.xml file"
             echo "Creating basic .abapgit.xml file..."
             cat > .abapgit.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -60,24 +60,24 @@ jobs:
           fi
           
           if [ ! -d "src/" ]; then
-            echo "❌ Missing src/ directory"
+            echo " Missing src/ directory"
             mkdir -p src
-            echo "✅ Created src/ directory"
+            echo " Created src/ directory"
           fi
           
           # Validate XML structure (if xmllint available)
           if command -v xmllint &> /dev/null; then
             echo "Validating XML files..."
-            find . -name "*.xml" -type f -exec xmllint --noout {} \; 2>&1 || echo "⚠️ Some XML files may have issues"
+            find . -name "*.xml" -type f -exec xmllint --noout {} \; 2>&1 || echo " Some XML files may have issues"
           else
-            echo "ℹ️ xmllint not available, skipping XML validation"
+            echo " xmllint not available, skipping XML validation"
           fi
           
-          echo "✅ ABAPgit structure validation completed"
+          echo " ABAPgit structure validation completed"
       
       - name: Check for sensitive data
         run: |
-          echo "🔒 Scanning for sensitive data patterns..."
+          echo " Scanning for sensitive data patterns..."
           
           # Create patterns file for sensitive data
           cat > /tmp/sensitive_patterns.txt << 'EOF'
@@ -93,11 +93,11 @@ jobs:
           
           # Search for patterns in ABAP and XML files
           if find src -type f \( -name "*.abap" -o -name "*.xml" \) -exec grep -l -i -f /tmp/sensitive_patterns.txt {} \; | grep -q .; then
-            echo "⚠️ Found files that might contain sensitive data:"
+            echo " Found files that might contain sensitive data:"
             find src -type f \( -name "*.abap" -o -name "*.xml" \) -exec grep -l -i -f /tmp/sensitive_patterns.txt {} \;
             echo "Please review these files manually to ensure no hardcoded credentials"
           else
-            echo "✅ No obvious sensitive data patterns detected"
+            echo " No obvious sensitive data patterns detected"
           fi
 
   # ===========================================
@@ -105,7 +105,7 @@ jobs:
   # ===========================================
   
   abaplint-analysis:
-    name: 📊 ABAP Code Analysis
+    name:  ABAP Code Analysis
     runs-on: ubuntu-latest
     needs: validate-structure
     steps:
@@ -120,12 +120,12 @@ jobs:
       - name: Install abaplint globally
         run: |
           npm install -g @abaplint/cli
-          echo "✅ abaplint version: $(abaplint --version)"
+          echo " abaplint version: $(abaplint --version)"
       
       - name: Create abaplint config
         run: |
           if [ ! -f "abaplint.json" ]; then
-            echo "📝 Creating abaplint configuration..."
+            echo " Creating abaplint configuration..."
             cat > abaplint.json << 'EOF'
           {
             "global": {
@@ -217,12 +217,12 @@ jobs:
           }
           EOF
           else
-            echo "✅ Using existing abaplint.json configuration"
+            echo " Using existing abaplint.json configuration"
           fi
       
       - name: Run abaplint analysis
         run: |
-          echo "🔍 Running ABAP code analysis..."
+          echo " Running ABAP code analysis..."
           
           # Check if there are any ABAP files to analyze
           ABAP_FILES=$(find src -name "*.abap" -o -name "*.xml" 2>/dev/null | wc -l)
@@ -234,19 +234,19 @@ jobs:
             # Run analysis with human-readable output
             echo "=== ABAPLINT ANALYSIS RESULTS ==="
             if abaplint . 2>&1; then
-              echo "✅ Abaplint analysis completed successfully"
+              echo " Abaplint analysis completed successfully"
               ANALYSIS_SUCCESS=true
             else
-              echo "⚠️ Abaplint found issues (this is normal for legacy ABAP code)"
+              echo " Abaplint found issues (this is normal for legacy ABAP code)"
               ANALYSIS_SUCCESS=false
             fi
             
             # Try to generate SARIF output
             echo "Attempting to generate SARIF output..."
             if abaplint . --format sarif --outfile abaplint-results.sarif 2>/dev/null; then
-              echo "✅ SARIF output generated"
+              echo " SARIF output generated"
             else
-              echo "⚠️ SARIF generation failed, creating minimal SARIF file"
+              echo " SARIF generation failed, creating minimal SARIF file"
               cat > abaplint-results.sarif << 'EOF'
           {
             "version": "2.1.0",
@@ -268,12 +268,12 @@ jobs:
             
             # Generate JSON output for artifacts
             if abaplint . --format json --outfile abaplint-results.json 2>/dev/null; then
-              echo "✅ JSON output generated"
+              echo " JSON output generated"
             else
               echo '{"issues": [], "summary": "Analysis completed"}' > abaplint-results.json
             fi
           else
-            echo "⚠️ No ABAP files found for analysis"
+            echo " No ABAP files found for analysis"
             # Create empty result files
             cat > abaplint-results.sarif << 'EOF'
           {
@@ -322,7 +322,7 @@ jobs:
   # ===========================================
   
   security-scan:
-    name: 🔒 Security Analysis
+    name:  Security Analysis
     runs-on: ubuntu-latest
     needs: validate-structure
     steps:
@@ -331,22 +331,22 @@ jobs:
       
       - name: Run basic security checks
         run: |
-          echo "🔍 Running basic security checks..."
+          echo " Running basic security checks..."
           
           # Check for common security issues in ABAP code
           echo "Checking for potential security issues..."
           
           # Look for SQL injection patterns
           if find src -name "*.abap" -exec grep -l -i "concatenate.*into.*where\|&.*&" {} \; 2>/dev/null | grep -q .; then
-            echo "⚠️  Found potential SQL injection patterns"
+            echo "  Found potential SQL injection patterns"
           fi
           
           # Look for authorization bypasses
           if find src -name "*.abap" -exec grep -l -i "sy-uname.*=.*'.*'\|authority-check.*dummy" {} \; 2>/dev/null | grep -q .; then
-            echo "⚠️  Found potential authorization bypasses"
+            echo "  Found potential authorization bypasses"
           fi
           
-          echo "✅ Basic security scan completed"
+          echo " Basic security scan completed"
       
       - name: Run Trivy filesystem scan
         uses: aquasecurity/trivy-action@master
@@ -361,7 +361,7 @@ jobs:
   # ===========================================
   
   prepare-deployment:
-    name: 📦 Prepare Deployment Package
+    name:  Prepare Deployment Package
     runs-on: ubuntu-latest
     needs: [abaplint-analysis, security-scan]
     if: success() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
@@ -374,7 +374,7 @@ jobs:
       - name: Generate deployment metadata
         id: metadata
         run: |
-          echo "🏷️  Generating deployment metadata..."
+          echo "  Generating deployment metadata..."
           
           VERSION=$(date +"%Y%m%d.%H%M%S")
           COMMIT_HASH=$(git rev-parse --short HEAD)
@@ -398,12 +398,12 @@ jobs:
           }
           EOF
           
-          echo "📄 Deployment metadata:"
+          echo " Deployment metadata:"
           cat deployment-info.json
       
       - name: Create ABAPgit deployment package
         run: |
-          echo "📁 Creating deployment package..."
+          echo " Creating deployment package..."
           
           # Create package directory
           mkdir -p deployment/package
@@ -411,13 +411,13 @@ jobs:
           # Copy source files
           if [ -d "src" ]; then
             cp -r src/ deployment/package/
-            echo "✅ Copied src/ directory"
+            echo " Copied src/ directory"
           fi
           
           # Copy ABAPgit metadata
           if [ -f ".abapgit.xml" ]; then
             cp .abapgit.xml deployment/package/
-            echo "✅ Copied .abapgit.xml"
+            echo " Copied .abapgit.xml"
           fi
           
           # Copy deployment info
@@ -465,7 +465,7 @@ jobs:
           cd deployment
           zip -r "abapgit-package-${{ steps.metadata.outputs.version }}.zip" package/ INSTALLATION_GUIDE.md
           
-          echo "✅ Created deployment package: abapgit-package-${{ steps.metadata.outputs.version }}.zip"
+          echo " Created deployment package: abapgit-package-${{ steps.metadata.outputs.version }}.zip"
           ls -la *.zip
       
       - name: Upload deployment artifacts
@@ -498,7 +498,7 @@ jobs:
       
       - name: Generate project documentation
         run: |
-          echo "📖 Generating project documentation..."
+          echo " Generating project documentation..."
           
           mkdir -p docs/generated
           
@@ -537,7 +537,7 @@ jobs:
           echo "" >> docs/generated/changelog.md
           git log --oneline -10 >> docs/generated/changelog.md 2>/dev/null || echo "No git history available"
           
-          echo "✅ Documentation generated successfully"
+          echo " Documentation generated successfully"
       
       - name: Upload documentation
         uses: actions/upload-artifact@v4
@@ -551,7 +551,7 @@ jobs:
   # ===========================================
   
   pipeline-summary:
-    name: 📋 Pipeline Summary
+    name:  Pipeline Summary
     runs-on: ubuntu-latest
     needs: [validate-structure, abaplint-analysis, security-scan, prepare-deployment]
     if: always()
@@ -559,7 +559,7 @@ jobs:
       - name: Generate pipeline summary
         run: |
         
-            echo "## 🚀 ABAP CI/CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+            echo "##  ABAP CI/CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**Repository:** stringuers/Scat" >> $GITHUB_STEP_SUMMARY
             echo "**Branch:** ${GITHUB_REF#refs/heads/}" >> $GITHUB_STEP_SUMMARY
@@ -581,6 +581,6 @@ jobs:
             if [[ "success" == "success" && 
                   "success" == "success" && 
                   "success" == "success" ]]; then
-              echo "### ✅ Pipeline Status: SUCCESS" >> $GITHUB_STEP_SUMMARY
+              echo "###  Pipeline Status: SUCCESS" >> $GITHUB_STEP_SUMMARY
               echo "All critical checks passed." >> $GITHUB_STEP_SUMMARY
             fi
